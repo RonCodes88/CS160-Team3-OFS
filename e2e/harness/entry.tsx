@@ -26,7 +26,8 @@ function Fixture() {
     case "/payment": return <PaymentFixture />;
     case "/login": return <AuthForm mode="login" next="/shop" />;
     case "/register": return <AuthForm mode="register" next="/shop" />;
-      <MobileMenu user={null} />
+    case "/mobile": return <MobileMenu user={null} />;
+    default: return null;
   }
 }
 createRoot(document.getElementById("root")!).render(<main><Fixture /></main>);
