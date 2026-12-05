@@ -18,16 +18,53 @@ function PaymentFixture() {
       onCardError={setError} onAuthorized={() => setAuthorized(true)} /></>;
 }
 function Fixture() {
-  switch (window.location.pathname) {
-    case "/checkout": return <CheckoutView initialAddresses={addresses} publishableKey="pk_test_fixture" />;
-    case "/staff": return <StaffDashboard role="MANAGER" email="fixture@example.test" categories={categories} />;
-    case "/employee": return <StaffDashboard role="EMPLOYEE" email="fixture@example.test" categories={categories} />;
-    case "/shop": return <ShopCartProvider><AddToCartControl product={product("apple", "Apples")} /><AddToCartControl product={product("pear", "Pears")} /></ShopCartProvider>;
-    case "/payment": return <PaymentFixture />;
-    case "/login": return <AuthForm mode="login" next="/shop" />;
-    case "/register": return <AuthForm mode="register" next="/shop" />;
-    case "/mobile": return <MobileMenu user={null} />;
-    default: return null;
+  const path = window.location.pathname;
+
+  if (path.endsWith("/mobile")) {
+    return <MobileMenu user={null} />;
+  }
+
+  switch (path) {
+    case "/checkout":
+      return <CheckoutView initialAddresses={addresses} publishableKey="pk_test_fixture" />;
+
+    case "/staff":
+      return (
+        <StaffDashboard
+          role="MANAGER"
+          email="fixture@example.test"
+          categories={categories}
+        />
+      );
+
+    case "/employee":
+      return (
+        <StaffDashboard
+          role="EMPLOYEE"
+          email="fixture@example.test"
+          categories={categories}
+        />
+      );
+
+    case "/shop":
+      return (
+        <ShopCartProvider>
+          <AddToCartControl product={product("apple", "Apples")} />
+          <AddToCartControl product={product("pear", "Pears")} />
+        </ShopCartProvider>
+      );
+
+    case "/payment":
+      return <PaymentFixture />;
+
+    case "/login":
+      return <AuthForm mode="login" next="/shop" />;
+
+    case "/register":
+      return <AuthForm mode="register" next="/shop" />;
+
+    default:
+      return null;
   }
 }
 createRoot(document.getElementById("root")!).render(<main><Fixture /></main>);
