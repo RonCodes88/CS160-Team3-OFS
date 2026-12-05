@@ -4,7 +4,7 @@ import { LogoutButton } from "@/components/auth/LogoutButton";
 import { Button } from "@/components/ui/Button";
 import { getCurrentUser } from "@/lib/auth/currentUser";
 import { MobileMenu } from "./MobileMenu";
-import { authLinks, navLinks } from "./navLinks";
+import { authLinks, getNavLinks } from "./navLinks";
 
 export async function Navbar() {
   const user = await getCurrentUser();
@@ -23,7 +23,7 @@ export async function Navbar() {
         </Link>
 
         <ul className="hidden items-center gap-6 text-xl lg:flex">
-          {navLinks.map((link) => (
+          {getNavLinks(user?.role).map((link) => (
             <li key={link.href}>
               <Link
                 href={link.href}
@@ -53,7 +53,7 @@ export async function Navbar() {
           )}
         </div>
 
-        <MobileMenu userEmail={user?.email ?? null} />
+        <MobileMenu user={user} />
       </nav>
     </header>
   );

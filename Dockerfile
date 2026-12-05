@@ -19,6 +19,8 @@ CMD ["node", "scripts/db-migrate.mjs"]
 FROM deps AS dev
 COPY . .
 COPY scripts/docker-dev-entrypoint.sh /usr/local/bin/ofs-dev-entrypoint
+# Windows checkouts can add CRLF line endings, which break sh (`set: Illegal option -`).
+RUN sed -i 's/\r$//' /usr/local/bin/ofs-dev-entrypoint
 ENTRYPOINT ["sh", "/usr/local/bin/ofs-dev-entrypoint"]
 EXPOSE 3000
 CMD ["npm", "run", "dev", "--", "--hostname", "0.0.0.0"]

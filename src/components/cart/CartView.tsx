@@ -40,7 +40,20 @@ export function CartView() {
             return;
           }
 
-          throw new Error("Failed to load your cart.");
+          if (response.status === 403) {
+            if (!cancelled) {
+              setError(
+                "Staff accounts cannot use the customer cart. Open Staff to manage inventory.",
+              );
+            }
+            return;
+          }
+
+          throw new Error(
+            response.status >= 500
+              ? "The cart service is temporarily unavailable. Please try again."
+              : "We could not load your cart. Please try again.",
+          );
         }
 
         const data = (await response.json()) as ApiCartResponse;
