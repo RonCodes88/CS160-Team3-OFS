@@ -26,3 +26,11 @@ actual="$(docker exec "$container" psql -U postgres -d ofs_install_check -Atc 's
 test "$actual" = "$expected"
 test "$(docker exec "$container" psql -U postgres -d ofs_install_check -Atc "select count(*) from public.categories where slug = 'install-check'")" = 1
 echo 'Fresh installation and repeated migration checks passed.'
+
+# Run seed checks in the same disposable database, without touching demo data.
+docker exec "$container" psql -U postgres -d ofs_install_check -c "delete from public.categories where slug = 'install-check'"
+OFS_DEMO_SEED_CONFIRM=test-database node scripts/db-migrate.mjs --seed-demo
+test "$(docker exec "$container" psql -U postgres -d ofs_install_check -Atc 'select count(*) from public.products')" = 20
+docker cp supabase/seed.sql "$container:/tmp/ofs-seed.sql"
+# psql resolves includes relative to the test file. Stream a substituted path.
+sed 's|../supabase/seed.sql|/tmp/ofs-seed.sql|g' scripts/test-demo-setup.sql | docker exec -i "$container" psql -U postgres -d ofs_install_check -v ON_ERROR_STOP=1

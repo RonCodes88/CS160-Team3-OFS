@@ -26,6 +26,7 @@ jobs:
       - run: npm ci
       - run: sh scripts/test-docker-entrypoint.sh
       - run: node --test scripts/db-migrate.test.mjs
+      - run: node scripts/test-demo-compose.mjs
       - run: npm audit --audit-level=high
       - run: npm run lint
       - run: npm run typecheck
@@ -93,7 +94,7 @@ jobs:
           echo "SUPABASE_TEST_URL=$API_URL" >> "$GITHUB_ENV"
           echo "SUPABASE_TEST_SECRET_KEY=$SECRET_KEY" >> "$GITHUB_ENV"
 
-      - name: Verify fresh install and repeated migrations preserve data
+      - name: Verify fresh install, demo seed safety, and backend privileges
         env:
           OFS_MIGRATION_TEST_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/ofs_install_check?sslmode=disable
         run: sh scripts/test-install-migrations.sh
@@ -128,7 +129,7 @@ jobs:
       - id: filter
         run: |
           if git diff --name-only HEAD^1 HEAD \
-            | grep -qE '^(Dockerfile|\.dockerignore|compose\.yaml|package(-lock)?\.json|next\.config\.ts|\.nvmrc|\.github/workflows/)'; then
+            | grep -qE '^(Dockerfile|\.dockerignore|compose(\.[a-z-]+)?\.yaml|scripts/db-migrate|supabase/|package(-lock)?\.json|next\.config\.ts|\.nvmrc|\.github/workflows/)'; then
             echo "docker=true" >> "$GITHUB_OUTPUT"
           else
             echo "docker=false" >> "$GITHUB_OUTPUT"
@@ -155,6 +156,15 @@ jobs:
         with:
           context: .
           target: worker
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build migration and demo seed image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: migrate
           push: false
           cache-from: type=gha
           cache-to: type=gha,mode=max

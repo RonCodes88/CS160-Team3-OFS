@@ -4,6 +4,27 @@ import { migrate, migrationArgs } from "./db-migrate.mjs";
 
 const env = { OFS_DATABASE_URL: "postgresql://postgres:private%40password@db:5432/postgres" };
 
+test("demo seeding requires explicit test-database acknowledgement before connecting", () => {
+  let ran = false;
+  assert.throws(() => migrate({ env, seedDemo: true, run: () => { ran = true; } }), /OFS_DEMO_SEED_CONFIRM/);
+  assert.equal(ran, false);
+});
+
+test("explicit demo setup includes seed without resetting the database", () => {
+  migrate({ env: { ...env, OFS_DEMO_SEED_CONFIRM: "test-database" }, seedDemo: true, log: () => {}, run: (_, args) => {
+    assert.ok(args.includes("--include-seed"));
+    assert.ok(!args.includes("reset"));
+    return { status: 0 };
+  } });
+});
+
+test("leaving acknowledgement in the environment does not seed normal startup", () => {
+  migrate({ env: { ...env, OFS_DEMO_SEED_CONFIRM: "test-database" }, log: () => {}, run: (_, args) => {
+    assert.ok(!args.includes("--include-seed"));
+    return { status: 0 };
+  } });
+});
+
 test("missing or invalid connection prevents running migrations", () => {
   for (const value of [undefined, "", "invalid", "https://example.com", "postgres:///db"]) {
     let ran = false;

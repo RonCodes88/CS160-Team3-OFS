@@ -1,6 +1,9 @@
 -- Local/demo seed data for the OFS project.
 -- The password for all seeded users is: ChangeMe123!
 -- Never use these accounts in production.
+-- Repeat setup only inserts missing fixtures; it never restores stock/passwords.
+begin;
+select pg_advisory_xact_lock(160, 5);
 
 insert into public.categories (name, slug, is_active)
 values
@@ -11,8 +14,7 @@ values
   ('Beverages', 'beverages', true),
   ('Meat & Seafood', 'meat-seafood', true),
   ('Seasonal', 'seasonal', false)
-on conflict (slug) do update
-set name = excluded.name, is_active = excluded.is_active;
+on conflict (slug) do nothing;
 
 insert into public.products
   (sku, category_id, name, description, price_cents, unit_weight, stock_quantity, is_active)
@@ -40,15 +42,7 @@ from (values
   ('OFS-0020', 'pantry', 'Discontinued Granola', 'Retired product, never shown.', 599, 100, 10, false)
 ) as v(sku, category_slug, name, description, price_cents, unit_weight, stock_quantity, is_active)
 join public.categories c on c.slug = v.category_slug
-on conflict (sku) do update set
-  category_id = excluded.category_id,
-  name = excluded.name,
-  description = excluded.description,
-  price_cents = excluded.price_cents,
-  unit_weight = excluded.unit_weight,
-  stock_quantity = excluded.stock_quantity,
-  is_active = excluded.is_active,
-  updated_at = now();
+on conflict (sku) do nothing;
 
 -- password_hash is an Argon2id hash of ChangeMe123! (src/lib/auth/password.ts).
 insert into public.users (email, password_hash, role, status)
@@ -57,16 +51,13 @@ values
   ('employee.test@ofs.local', '$argon2id$v=19$m=19456,t=2,p=1$G0pjtSw4WIbV+e7B+W/zUg$oI/iKPBts8qU2gc+4TQYdkQcfishx9t2Fe0ua0zilxU', 'EMPLOYEE', 'ACTIVE'),
   ('manager.test@ofs.local', '$argon2id$v=19$m=19456,t=2,p=1$G0pjtSw4WIbV+e7B+W/zUg$oI/iKPBts8qU2gc+4TQYdkQcfishx9t2Fe0ua0zilxU', 'MANAGER', 'ACTIVE'),
   ('vehicle.test@ofs.local', '$argon2id$v=19$m=19456,t=2,p=1$G0pjtSw4WIbV+e7B+W/zUg$oI/iKPBts8qU2gc+4TQYdkQcfishx9t2Fe0ua0zilxU', 'VEHICLE', 'ACTIVE')
-on conflict (lower(email)) do update set
-  password_hash = excluded.password_hash,
-  role = excluded.role,
-  status = excluded.status;
+on conflict (lower(email)) do nothing;
 
 -- The demo robot, signed in as vehicle.test, parked at the store.
 insert into public.vehicles (user_id, status, battery_percent, last_location, last_update_at)
 select u.id, 'AVAILABLE', 100, extensions.st_point(-121.8811, 37.3352, 4326)::extensions.geography, now()
 from public.users u
-where u.email = 'vehicle.test@ofs.local'
+where u.email = 'vehicle.test@ofs.local' and u.role = 'VEHICLE' and u.status = 'ACTIVE'
 on conflict (user_id) do nothing;
 
 -- A default delivery address for customer.test (San Pedro Square, Downtown San Jose).
@@ -74,5 +65,7 @@ insert into public.addresses (customer_id, label, line_1, city, state, postal_co
 select u.id, 'Home', '87 N San Pedro St', 'San Jose', 'CA', '95110',
        extensions.st_point(-121.8945, 37.3361, 4326)::extensions.geography, true
 from public.users u
-where u.email = 'customer.test@ofs.local'
+where u.email = 'customer.test@ofs.local' and u.role = 'CUSTOMER' and u.status = 'ACTIVE'
   and not exists (select 1 from public.addresses a where a.customer_id = u.id);
+
+commit;
