@@ -1,0 +1,12 @@
+# Opt-in, single-instance peer-testing mode. Uses the same services as normal runs.
+# Start with: docker compose -f compose.yaml -f compose.demo.yaml up --build
+services:
+  web:
+    environment:
+      OFS_IN_APP_WORKERS: "true"
+      OFS_IN_APP_ROBOT: "true"
+      OFS_ROBOT_BASE_URL: "http://127.0.0.1:3000"
+      OFS_ROBOT_EMAIL: "vehicle.test@ofs.local"
+      OFS_ROBOT_PASSWORD: "ChangeMe123!"
+      OFS_DELIVERY_WAIT_MINUTES: "1"
+      OFS_DELIVERY_TICK_SECONDS: "5"

@@ -28,7 +28,33 @@ cp .env.example .env.local
 
 The server checks every variable when it starts (`src/lib/env.ts`). In development it prints a warning listing anything missing or malformed and still starts. A production server exits instead. Stripe live keys (`sk_live_`/`pk_live_`) and secret `sk.` Mapbox tokens in `NEXT_PUBLIC_` variables are always rejected.
 
-**4. Start the app:**
+**4. Populate a dedicated demo/test database (first run only).** Migrations create tables, not products or accounts. If the team has already supplied a populated database, skip this step. Otherwise run:
+
+```bash
+docker compose build migrate
+docker compose run --rm -e OFS_DEMO_SEED_CONFIRM=test-database migrate node scripts/db-migrate.mjs --seed-demo
+```
+
+This applies pending migrations and inserts the sample catalog, four demo accounts, a delivery address, and a robot. Repeating it preserves existing stock, passwords, and other records. These accounts have public demo passwords: never seed a production database. See [demo logins and credentials](docs/tester-setup.md).
+
+**5. For the full peer-test flow, start Stripe forwarding in a separate terminal:**
+
+```bash
+stripe login
+stripe listen --events payment_intent.amount_capturable_updated,payment_intent.succeeded,payment_intent.payment_failed,payment_intent.canceled --forward-to http://localhost:3000/api/webhooks/stripe
+```
+
+Use the same sandbox as your Stripe API keys. Put the listener's `whsec_...` in `.env.local` before starting the app. Keep the listener running. [Install Stripe CLI](https://docs.stripe.com/stripe-cli).
+
+**6. Start the app with delivery and the simulated robot:**
+
+```bash
+docker compose -f compose.yaml -f compose.demo.yaml up --build
+```
+
+This opt-in demo uses the seeded vehicle login, a **one-minute** wait, and five-second delivery checks. Do not also start separate workers or another demo instance on the same database. For your own vehicle account or normal **20-minute** wait, follow [tester setup](docs/tester-setup.md).
+
+For the website only (without automatically enabling delivery/robot), use:
 
 ```bash
 docker compose up --build
@@ -38,7 +64,7 @@ Open **http://localhost:3000**. The footer should say `Supabase: Connected · Po
 
 Docker first runs a `migrate` container to apply pending migrations to `OFS_DATABASE_URL`. The app and workers wait for it to succeed. Already applied migrations are skipped. Startup never resets the database or reloads demo data. If migrations fail, fix the reported connection or SQL error and run the same command again.
 
-Compose requires `.env.local` and reads it automatically. After changing it, run `docker compose up --build` again to recreate the container with the new values. To include delivery batching and the simulated robot in that same command, configure the `OFS_IN_APP_*` settings in the [tester guide](docs/tester-setup.md).
+Compose requires `.env.local` and reads it automatically. After changing it, rerun the same Compose command, including the demo file if used. Complete the [peer verification checklist](docs/tester-setup.md#verify-the-fixes) before reporting a successful installation.
 
 ## Everyday use
 
